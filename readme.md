@@ -19,7 +19,7 @@ from [Cereal Automation](https://www.cereal-automation.com/download/).
 
 ### Prerequisites
 
-* Install Java SE Development Kit 17: https://www.oracle.com/java/technologies/downloads/#java17
+* Install Java SE Development Kit 21: https://www.oracle.com/java/technologies/downloads/#java21
 
 ### Installation
 

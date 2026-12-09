@@ -12,7 +12,7 @@ in other projects.
 
 ### Prerequisites
 
-- Java 17 or higher
+- Java 21 or higher
 - Gradle (or use the included `gradlew` wrapper)
 
 ### Publishing to Local Maven Repository
