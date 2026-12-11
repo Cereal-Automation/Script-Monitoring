@@ -48,13 +48,13 @@ class StockChangedMonitorStrategy : MonitorStrategy {
         return when {
             currentStock.isInStock != previousStock?.isInStock -> {
                 if (currentStock.isInStock) {
-                    "${item.name} is now in stock (${currentStock.stockValue()})!"
+                    "${item.name} is now in stock${currentStock.stockSuffix()}!"
                 } else {
                     "${item.name} is now out of stock"
                 }
             }
             currentStock.stockValue() != previousStock.stockValue() -> {
-                "${item.name} stock level changed: ${previousStock.stockValue()} → ${currentStock.stockValue()}"
+                "${item.name} stock level changed: ${previousStock.stockDescription()} → ${currentStock.stockDescription()}"
             }
             else -> null
         }
@@ -78,13 +78,13 @@ class StockChangedMonitorStrategy : MonitorStrategy {
                 when {
                     currentStock.isInStock != previousStock?.isInStock -> {
                         if (currentStock.isInStock) {
-                            "Variant ${variant.name} is now in stock (${currentStock.stockValue()})"
+                            "Variant ${variant.name} is now in stock${currentStock.stockSuffix()}"
                         } else {
                             "Variant ${variant.name} is now out of stock"
                         }
                     }
                     currentStock.stockValue() != previousStock.stockValue() -> {
-                        "Variant ${variant.name} stock level changed: ${previousStock.stockValue()} → ${currentStock.stockValue()}"
+                        "Variant ${variant.name} stock level changed: ${previousStock.stockDescription()} → ${currentStock.stockDescription()}"
                     }
                     else -> null
                 }

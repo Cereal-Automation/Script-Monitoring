@@ -375,4 +375,58 @@ class StockAvailableMonitorStrategyTest {
 
         assertEquals(MonitorStrategy.NotifyResult.Notify("Test Item is in stock (5)!"), result)
     }
+
+    @Test
+    fun `in stock without amount or level leaves the parentheses out`() {
+        val previous =
+            Item(
+                id = "1",
+                url = null,
+                name = "Item A",
+                properties = listOf(ItemProperty.Stock(isInStock = false, amount = null, level = null)),
+            )
+        val current =
+            Item(
+                id = "1",
+                url = null,
+                name = "Item A",
+                properties = listOf(ItemProperty.Stock(isInStock = true, amount = null, level = null)),
+            )
+
+        val result = runBlocking { monitorStrategy.shouldNotify(current, previous) }
+
+        assertEquals(MonitorStrategy.NotifyResult.Notify("Item A is in stock!"), result)
+    }
+
+    @Test
+    fun `a restocked variant without amount or level gets no null suffix`() {
+        val previous =
+            Item(
+                id = "1",
+                url = null,
+                name = "Item A",
+                variants =
+                    listOf(
+                        Variant(
+                            id = "v1",
+                            name = "Size 8",
+                            styleId = null,
+                            properties = listOf(ItemProperty.Stock(isInStock = false, amount = null, level = null)),
+                        ),
+                    ),
+            )
+        val current =
+            previous.copy(
+                variants =
+                    listOf(
+                        previous.variants.single().copy(
+                            properties = listOf(ItemProperty.Stock(isInStock = true, amount = null, level = null)),
+                        ),
+                    ),
+            )
+
+        val result = runBlocking { monitorStrategy.shouldNotify(current, previous) }
+
+        assertEquals(MonitorStrategy.NotifyResult.Notify("Variant Size 8 is in stock"), result)
+    }
 }
