@@ -61,7 +61,7 @@ class StockAvailableMonitorStrategy(
 
         // Check if the item itself is in stock
         if (currentStock?.isInStock == true) {
-            return "${item.name} is in stock (${currentStock.stockValue()})!"
+            return "${item.name} is in stock${currentStock.stockSuffix()}!"
         }
 
         // Check if any variants are in stock
@@ -90,7 +90,7 @@ class StockAvailableMonitorStrategy(
         val previousStock = previousItem?.getValue<ItemProperty.Stock>()
 
         return if (currentStock?.isInStock == true && previousStock?.isInStock != true) {
-            "${item.name} is in stock (${currentStock.stockValue()})!"
+            "${item.name} is in stock${currentStock.stockSuffix()}!"
         } else {
             null
         }
@@ -130,10 +130,7 @@ class StockAvailableMonitorStrategy(
                         previousVariants?.any { prev -> prev.id == it.id && !prev.requireValue<ItemProperty.Stock>().isInStock }
                             ?: false
                 }.map { variant ->
-                    val stockLevelString =
-                        variant.getValue<ItemProperty.Stock>()?.let {
-                            "${it.stockValue()}"
-                        }
+                    val stockLevelString = variant.getValue<ItemProperty.Stock>()?.stockValue()
                     listOfNotNull("Variant ${variant.name} is in stock", stockLevelString).joinToString(": ")
                 }
 
