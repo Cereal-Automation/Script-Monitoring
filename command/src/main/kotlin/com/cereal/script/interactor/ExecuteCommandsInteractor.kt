@@ -5,11 +5,16 @@ import com.cereal.script.commands.Command
 import com.cereal.script.commands.RunDecision
 import com.cereal.script.exception.InvalidChainContextException
 import com.cereal.script.repository.LogRepository
+import com.cereal.script.repository.StatusNotificationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.retryWhen
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 /**
  * Interactor responsible for executing a chain of commands in sequence.
@@ -19,9 +24,17 @@ import kotlinx.coroutines.flow.retryWhen
  * - Command repetition based on RunDecision
  * - Restart capabilities for error recovery
  * - Proper context updates between commands
+ * - Repeating commands (monitors) that keep going through failed runs, see [RepeatFailurePolicy]
+ *
+ * @param statusNotificationRepository Where the user hears that a repeating command keeps failing, and that it works
+ *                                     again; nobody is told when it is null.
  */
+@OptIn(ExperimentalTime::class)
 class ExecuteCommandsInteractor(
     private val logRepository: LogRepository,
+    private val statusNotificationRepository: StatusNotificationRepository? = null,
+    private val repeatFailurePolicy: RepeatFailurePolicy = RepeatFailurePolicy(),
+    private val clock: () -> Instant = { Clock.System.now() },
 ) {
     companion object {
         private const val CHAIN_RESTART_MAX_ATTEMPTS = 5
@@ -48,24 +61,35 @@ class ExecuteCommandsInteractor(
             var currentContext = if (attemptIndex == 0) startContext else copyContext(initialSnapshot)
 
             for (command in commands) {
+                val streak = FailureStreak()
                 var decision: RunDecision
                 do {
                     decision = command.shouldRun(currentContext)
                     if (decision is RunDecision.Skip) break
 
-                    applyDecisionDelay(decision)
+                    applyDecisionDelay(decision, streak)
 
-                    // Execute the command and emit updates
-                    executeCommand(command, currentContext)
-                        .collect { emitted ->
-                            currentContext = emitted
-                            emit(currentContext)
+                    val startedAt = clock()
+                    val failure =
+                        try {
+                            executeCommand(command, currentContext).collect { emitted -> currentContext = emitted }
+                            null
+                        } catch (e: Exception) {
+                            if (!keepsRepeatingThrough(e, decision)) throw e
+                            e
                         }
 
-                    // Log waiting time before next run
-                    if (decision is RunDecision.RunRepeat && decision.startDelay.isPositive()) {
-                        val seconds = decision.startDelay.inWholeSeconds
-                        logRepository.info("Waiting $seconds seconds before running again.")
+                    if (failure == null) {
+                        emit(currentContext)
+                        onRunSucceeded(command, streak)
+
+                        // Log waiting time before next run
+                        if (decision is RunDecision.RunRepeat && decision.startDelay.isPositive()) {
+                            val seconds = decision.startDelay.inWholeSeconds
+                            logRepository.info("Waiting $seconds seconds before running again.")
+                        }
+                    } else {
+                        onRunFailed(command, streak, failure, startedAt)
                     }
                 } while (decision is RunDecision.RunRepeat)
             }
@@ -88,21 +112,109 @@ class ExecuteCommandsInteractor(
     }
 
     /**
-     * Applies appropriate delay based on the run decision.
+     * Applies appropriate delay based on the run decision. After failed runs of a repeating command it waits at least
+     * the [RepeatFailurePolicy.backoff], so a site that is down isn't asked again every few seconds.
      */
-    private suspend fun applyDecisionDelay(runDecision: RunDecision) {
-        when (runDecision) {
-            is RunDecision.RunOnce, is RunDecision.RunRepeat -> {
-                val delayDuration =
-                    when (runDecision) {
-                        is RunDecision.RunOnce -> runDecision.startDelay
-                        is RunDecision.RunRepeat -> runDecision.startDelay
-                        else -> throw IllegalStateException("Unexpected RunDecision type")
+    private suspend fun applyDecisionDelay(
+        runDecision: RunDecision,
+        streak: FailureStreak,
+    ) {
+        val delayDuration =
+            when (runDecision) {
+                is RunDecision.RunOnce -> runDecision.startDelay
+                is RunDecision.RunRepeat ->
+                    if (streak.failures > 0) {
+                        maxOf(runDecision.startDelay, repeatFailurePolicy.backoff(streak.failures))
+                    } else {
+                        runDecision.startDelay
                     }
-                if (delayDuration.isPositive()) delay(delayDuration)
+                is RunDecision.Skip -> Duration.ZERO
             }
+        if (delayDuration.isPositive()) delay(delayDuration)
+    }
 
-            is RunDecision.Skip -> { /* No delay needed */ }
+    /**
+     * A repeating command keeps going after a failed run, unless the failure says retrying won't help
+     * ([UnrecoverableException]), the chain must restart ([InvalidChainContextException]) or the task is stopped.
+     * Anything else, unexpected errors included, may be gone on the next run: a site that answers oddly for a while
+     * shouldn't stop a monitor for good.
+     */
+    private fun keepsRepeatingThrough(
+        error: Exception,
+        decision: RunDecision,
+    ): Boolean =
+        decision is RunDecision.RunRepeat &&
+            error !is CancellationException &&
+            error !is UnrecoverableException &&
+            error !is InvalidChainContextException
+
+    private suspend fun onRunFailed(
+        command: Command,
+        streak: FailureStreak,
+        error: Exception,
+        startedAt: Instant,
+    ) {
+        streak.failures += 1
+        val since = streak.since ?: startedAt.also { streak.since = it }
+        val reason = error.message ?: error::class.simpleName ?: "unknown error"
+        val wait = repeatFailurePolicy.backoff(streak.failures)
+        logRepository.warn("'${command.getDescription()}' failed: $reason. Trying again in $wait.")
+
+        val failingFor = clock() - since
+        if (!streak.notified && failingFor >= repeatFailurePolicy.stalledAfter) {
+            streak.notified =
+                notifyStatus(
+                    title = "Task keeps failing",
+                    message =
+                        "'${command.getDescription()}' has failed for ${failingFor.inWholeMinutes} minutes: $reason. " +
+                            "It keeps trying, at most every ${repeatFailurePolicy.maxWait}.",
+                )
+        }
+    }
+
+    private suspend fun onRunSucceeded(
+        command: Command,
+        streak: FailureStreak,
+    ) {
+        val since = streak.since ?: return
+        val failedFor = clock() - since
+        logRepository.info("'${command.getDescription()}' works again after ${streak.failures} failed runs.")
+        if (streak.notified) {
+            notifyStatus(
+                title = "Task works again",
+                message = "'${command.getDescription()}' works again after failing for ${failedFor.inWholeMinutes} minutes.",
+            )
+        }
+        streak.reset()
+    }
+
+    /** True when the user was told; a notification that can't be sent doesn't stop the task. */
+    private suspend fun notifyStatus(
+        title: String,
+        message: String,
+    ): Boolean {
+        val repository = statusNotificationRepository ?: return false
+        return try {
+            repository.notifyStatus(title, message)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logRepository.warn("Could not send the notification '$title': ${e.message}")
+            false
+        }
+    }
+
+    /** The failed runs in a row of one repeating command. */
+    private class FailureStreak {
+        var failures = 0
+        var since: Instant? = null
+        var notified = false
+
+        fun reset() {
+            failures = 0
+            since = null
+            notified = false
         }
     }
 

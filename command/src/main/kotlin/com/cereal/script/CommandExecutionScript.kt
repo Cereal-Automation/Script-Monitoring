@@ -5,6 +5,7 @@ import com.cereal.licensechecker.LicenseState
 import com.cereal.script.commands.ChainContext
 import com.cereal.script.commands.Command
 import com.cereal.script.data.ScriptLogRepository
+import com.cereal.script.data.ScriptStatusNotificationRepository
 import com.cereal.script.exception.ChromeNotInstalledException
 import com.cereal.script.interactor.ExecuteCommandsInteractor
 import com.cereal.sdk.ExecutionResult
@@ -68,7 +69,9 @@ class CommandExecutionScript(
             interactor(commands, context).collect()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            return ExecutionResult.Error(e.toDisplayMessage(start))
+            val message = e.toDisplayMessage(start)
+            notifyStopped(provider, message)
+            return ExecutionResult.Error(message)
         }
 
         return ExecutionResult.Success("Script completed successfully in ${start.untilNow()}.")
@@ -86,7 +89,25 @@ class CommandExecutionScript(
 
         return ExecuteCommandsInteractor(
             logRepository,
+            ScriptStatusNotificationRepository(provider.notification()),
         )
+    }
+
+    /**
+     * A task that stops on an error is otherwise only visible in the client, while scripts run unattended: tell the
+     * user, through their notification channels, that it stopped and why.
+     */
+    private suspend fun notifyStopped(
+        provider: ComponentProvider,
+        message: String,
+    ) {
+        try {
+            ScriptStatusNotificationRepository(provider.notification()).notifyStatus("Task stopped", message)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            provider.logger().warn("Could not send the 'Task stopped' notification: ${e.message}")
+        }
     }
 
     private fun Instant.untilNow(): Duration {
