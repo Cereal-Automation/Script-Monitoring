@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TestFundaItemRepository {
@@ -21,8 +22,9 @@ class TestFundaItemRepository {
                     logRepository = FakeLogRepository(),
                 )
 
-            val result = repository.getItems(null)
-            assertTrue(result.items.isNotEmpty(), "Expected listings for city '${data.city}' but got none")
+            repository.getItems(null)
+            assertFalse(repository.isBlocked, "The site refused the check for city '${data.city}'")
+            assertTrue(repository.baselineSize > 0, "Expected listings for city '${data.city}' but got none")
         }
 
     data class TestData(
