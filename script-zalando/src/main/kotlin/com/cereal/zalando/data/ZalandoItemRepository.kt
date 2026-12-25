@@ -99,6 +99,13 @@ class ZalandoItemRepository(
                             ),
                         )
                     },
+                // Price strategies compare item-level prices, so expose the cheapest offer on the item itself.
+                properties =
+                    listOfNotNull(
+                        product.offers.minByOrNull { it.price }?.let {
+                            ItemProperty.Price(it.price, Currency.fromCode(it.priceCurrency) ?: website.defaultCurrency)
+                        },
+                    ),
             )
         } catch (e: Exception) {
             logRepository.error("Failed to process product data from $url", e)

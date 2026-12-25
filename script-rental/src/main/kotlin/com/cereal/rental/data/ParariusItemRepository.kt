@@ -72,7 +72,7 @@ class ParariusItemRepository(
     override fun buildCityUrl(city: String): String {
         val segments =
             buildList<String> {
-                add("https://www.pararius.com/apartments/$city")
+                add("https://www.pararius.com/apartments/${citySlug(city)}")
                 propertyType?.parariusSegment?.let { add(it) }
                 furnishing?.let { add(it.parariusSegment) }
             }

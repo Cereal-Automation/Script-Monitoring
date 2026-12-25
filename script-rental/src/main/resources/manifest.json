@@ -2,5 +2,6 @@
   "package_name": "com.cereal-automation.monitor.rental",
   "name": "Dutch Rental Monitor",
   "version_code": 1,
-  "script": "com.cereal.rental.RentalScript"
+  "script": "com.cereal.rental.RentalScript",
+  "instructions": "This script notifies you about new rental listings on Pararius and Funda.\n1. Install Google Chrome on this computer. The script needs it to read the listings.\n2. Enter at least one city and enable at least one source.\nThe first check only records the current listings. You get a notification for listings that appear after that."
 }

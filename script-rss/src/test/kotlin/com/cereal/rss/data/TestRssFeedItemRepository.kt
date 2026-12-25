@@ -49,6 +49,24 @@ class TestRssFeedItemRepository {
         }
 
     @Test
+    fun `html in the description is shown as plain text`() =
+        runBlocking {
+            val rssParser = mockk<RssParser>()
+            coEvery { rssParser.getRssChannel(any()) } returns
+                buildRssChannel(description = "<p>Fish &amp; <b>chips</b></p><p>Today</p>")
+            val repository = RssFeedItemRepository("http://foo.bar", mockk<LoggerComponent>(), rssParser)
+
+            assertEquals(
+                "Fish & chips Today",
+                repository
+                    .getItems(null)
+                    .items
+                    .single()
+                    .description,
+            )
+        }
+
+    @Test
     fun testParseRssWithAuthorAndCategories() =
         runBlocking {
             val rssParser = mockk<RssParser>()
@@ -121,6 +139,7 @@ class TestRssFeedItemRepository {
     private fun buildRssChannel(
         author: String? = null,
         categories: List<String> = listOf(),
+        description: String? = null,
     ): RssChannel =
         RssChannel(
             items =
@@ -131,7 +150,7 @@ class TestRssFeedItemRepository {
                         author = author,
                         link = "http://bar.baz",
                         pubDate = "Tue, 17 Sep 2024 07:37:00 GMT",
-                        description = null,
+                        description = description,
                         content = null,
                         image = null,
                         audio = null,

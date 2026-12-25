@@ -24,7 +24,7 @@ class MonitorIntervalStateModifierTest {
         runTest {
             val config = InMemoryScriptConfig(mapOf(intervalKey to ScriptConfigValue.IntScriptConfigValue(0)))
             val error = MonitorIntervalStateModifier.getError(config)
-            assertEquals("Interval must be at least 15 second.", error)
+            assertEquals("Interval must be at least 15 seconds.", error)
         }
 
     @Test

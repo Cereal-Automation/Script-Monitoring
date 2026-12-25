@@ -8,6 +8,7 @@ import dev.kdriver.core.exceptions.NoBrowserExecutablePathException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.runTest
 import org.jsoup.nodes.Document
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -53,4 +54,10 @@ class BrowserBasedItemRepositoryTest {
                 repository.getItems(null)
             }
         }
+
+    @Test
+    fun `citySlug turns a typed city name into its listing url segment`() {
+        assertEquals("den-haag", BrowserBasedItemRepository.citySlug(" Den  Haag "))
+        assertEquals("amsterdam", BrowserBasedItemRepository.citySlug("amsterdam"))
+    }
 }

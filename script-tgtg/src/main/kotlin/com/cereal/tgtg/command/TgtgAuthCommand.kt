@@ -22,27 +22,27 @@ class TgtgAuthCommand(
     override suspend fun shouldRun(context: ChainContext): RunDecision = RunDecision.RunOnce()
 
     override suspend fun execute(context: ChainContext) {
-        logRepository.info("Checking TGTG authentication status...")
+        logRepository.info("Checking if you are logged in to Too Good To Go...")
 
         // Try to login with existing credentials
         val loginSuccess = tgtgAuthRepository.login()
 
         if (loginSuccess) {
-            logRepository.info("TGTG authentication successful using existing credentials!")
+            logRepository.info("Logged in to Too Good To Go.")
             return
         }
 
         // Login failed - need to start interactive authentication
-        logRepository.info("TGTG login failed. Starting interactive authentication...")
+        logRepository.info("You are not logged in to Too Good To Go yet. A login code is needed.")
 
         try {
             // Send authentication email
-            logRepository.info("Sending authentication email...")
+            logRepository.info("Requesting a login code by email...")
 
             val authResult = tgtgAuthRepository.authByEmail(configuration.email())
             val pollingId = authResult.pollingId
 
-            logRepository.info("Authentication email sent successfully!")
+            logRepository.info("Login code requested.")
 
             // Store authentication state in context for the polling command
             val authState =
@@ -54,9 +54,9 @@ class TgtgAuthCommand(
         } catch (e: UnrecoverableException) {
             throw e
         } catch (e: Exception) {
-            throw UnrecoverableException("Failed to start authentication: ${e.message}", e)
+            throw UnrecoverableException("Could not request a login code: ${e.message}", e)
         }
     }
 
-    override fun getDescription(): String = "Initiating TGTG authentication"
+    override fun getDescription(): String = "Logging in to Too Good To Go"
 }

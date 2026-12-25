@@ -135,7 +135,7 @@ class ExecuteCommandsInteractorTest {
                     .invoke(interactor, command, context) as Flow<ChainContext>
             executedFlow.toList()
 
-            coVerify(exactly = 1) { logRepository.info("Starting Test Command.", any()) }
+            coVerify(exactly = 1) { logRepository.info("Starting 'Test Command'.", any()) }
             coVerify(exactly = 1) { command.execute(any()) }
         }
 }

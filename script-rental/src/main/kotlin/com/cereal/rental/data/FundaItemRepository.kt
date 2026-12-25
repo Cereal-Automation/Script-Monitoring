@@ -114,7 +114,7 @@ class FundaItemRepository(
     override fun buildCityUrl(city: String): String {
         val segments =
             buildList<String> {
-                add("https://www.funda.nl/huur/$city")
+                add("https://www.funda.nl/huur/${citySlug(city)}")
                 propertyType?.let { add(it.fundaSegment) }
                 furnishing?.let { add(it.fundaSegment) }
             }

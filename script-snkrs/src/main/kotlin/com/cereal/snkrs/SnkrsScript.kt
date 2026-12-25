@@ -64,7 +64,7 @@ class SnkrsScript : Script<SnkrsConfiguration> {
         val notificationRepository = factory.notificationRepository("Nike SNKRS")
         val nikeRepository =
             SnkrsItemRepository(
-                snkrsApiClient = SnkrsApiClient(),
+                snkrsApiClient = SnkrsApiClient(randomProxy = configuration.proxy()),
                 locale = configuration.locale(),
             )
 

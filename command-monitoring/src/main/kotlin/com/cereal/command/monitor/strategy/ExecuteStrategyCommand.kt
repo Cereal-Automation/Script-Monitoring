@@ -3,6 +3,7 @@ package com.cereal.command.monitor.strategy
 import com.cereal.command.monitor.models.Item
 import com.cereal.command.monitor.repository.NotificationRepository
 import com.cereal.script.repository.LogRepository
+import kotlinx.coroutines.CancellationException
 
 /**
  * The `ExecuteStrategyCommand` class is responsible for executing a monitoring strategy on a given item.
@@ -24,9 +25,11 @@ class ExecuteStrategyCommand(
         val result =
             try {
                 strategy.shouldNotify(item, previousItem)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logRepository.error(
-                    "Unable to determine if a notification needs to be triggered for '${item.name}'",
+                    "Could not check '${item.name}' for changes${e.reason()}",
                     e,
                 )
                 null
@@ -40,8 +43,10 @@ class ExecuteStrategyCommand(
                     )
                     notificationRepository.notify(result.message, item)
                     true
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
-                    logRepository.error("Unable to create a notification for '${item.name}'", e)
+                    logRepository.error("Could not send a notification for '${item.name}'${e.reason()}", e)
                     false
                 }
             }
@@ -52,4 +57,6 @@ class ExecuteStrategyCommand(
             null -> false
         }
     }
+
+    private fun Exception.reason(): String = message?.let { ": $it" }.orEmpty()
 }

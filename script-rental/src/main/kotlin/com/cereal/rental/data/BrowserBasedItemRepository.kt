@@ -236,6 +236,9 @@ abstract class BrowserBasedItemRepository(
         const val READY_STATE_TIMEOUT_MS: Long = 10_000
         const val LISTING_PROGRESS_EVERY: Int = 10
 
+        /** City name as used in listing URLs, e.g. "den haag" becomes "den-haag". */
+        fun citySlug(city: String): String = city.trim().lowercase().replace(Regex("\\s+"), "-")
+
         fun parsePrice(raw: String): BigDecimal? {
             if (raw.isBlank()) return null
             val digits = raw.replace(Regex("[^\\d]"), "")

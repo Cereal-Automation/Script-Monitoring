@@ -104,6 +104,17 @@ class CommandFlowExtTest {
         }
 
     @Test
+    fun `withRetry leaves the reason out when the exception has no message`() =
+        runTest {
+            var attemptCount = 0
+            val testFlow = flow { if (++attemptCount == 1) throw Exception() else emit(attemptCount) }
+
+            testFlow.withRetry("test action", logRepository).toList()
+
+            coVerify { logRepository.warn("Retrying 'test action' in ${RETRY_DELAY.milliseconds}") }
+        }
+
+    @Test
     fun `withRetry should use exponential backoff after five attempts`() =
         runTest {
             // Given
@@ -181,7 +192,7 @@ class CommandFlowExtTest {
 
             // Then
             assertEquals(listOf(context), result)
-            coVerify { logRepository.info("Starting test action.") }
+            coVerify { logRepository.info("Starting 'test action'.") }
             coVerify { logRepository.info("Finished 'test action'.") }
         }
 
@@ -203,7 +214,7 @@ class CommandFlowExtTest {
 
             // Then
             assertTrue(result.isFailure)
-            coVerify { logRepository.info("Starting test action.") }
+            coVerify { logRepository.info("Starting 'test action'.") }
             coVerify { logRepository.error("Error executing 'test action'", testException) }
         }
 
@@ -225,7 +236,7 @@ class CommandFlowExtTest {
 
             // Then
             assertTrue(result.isFailure)
-            coVerify { logRepository.info("Starting test action.") }
+            coVerify { logRepository.info("Starting 'test action'.") }
             coVerify(exactly = 0) { logRepository.error(any(), any<Throwable>()) }
         }
 }

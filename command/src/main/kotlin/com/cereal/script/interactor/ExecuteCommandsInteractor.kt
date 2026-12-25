@@ -53,6 +53,9 @@ class ExecuteCommandsInteractor(
                     decision = command.shouldRun(currentContext)
                     if (decision is RunDecision.Skip) break
 
+                    if (decision is RunDecision.RunRepeat && decision.startDelay.isPositive()) {
+                        logRepository.info("Waiting ${decision.startDelay} before running again.")
+                    }
                     applyDecisionDelay(decision)
 
                     // Execute the command and emit updates
@@ -61,12 +64,6 @@ class ExecuteCommandsInteractor(
                             currentContext = emitted
                             emit(currentContext)
                         }
-
-                    // Log waiting time before next run
-                    if (decision is RunDecision.RunRepeat && decision.startDelay.isPositive()) {
-                        val seconds = decision.startDelay.inWholeSeconds
-                        logRepository.info("Waiting $seconds seconds before running again.")
-                    }
                 } while (decision is RunDecision.RunRepeat)
             }
         }.retryWhen { cause, _ ->

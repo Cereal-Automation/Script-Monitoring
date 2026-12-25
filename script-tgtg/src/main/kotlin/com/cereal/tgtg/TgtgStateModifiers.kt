@@ -12,7 +12,7 @@ object EmailStateModifier : StateModifier {
             if (value.value.isBlank()) {
                 "Email cannot be empty."
             } else if (!value.value.contains("@")) {
-                "Invalid email address."
+                "Enter a valid email address, e.g. name@example.com."
             } else {
                 null
             }

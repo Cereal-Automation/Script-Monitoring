@@ -9,7 +9,7 @@ interface BDGAStoreConfiguration : BaseConfiguration {
         keyName = KEY_RANDOM_PROXY,
         name = "Proxies",
         description =
-            "The proxy to use when scraping the BDGA store. If multiple proxies are available, they will" +
+            "The proxy to use when scraping the BDGA store. If multiple proxies are available, they will " +
                 "be rotated at each request.",
     )
     fun proxy(): RandomProxy?
