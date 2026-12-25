@@ -27,6 +27,12 @@ tasks.test {
 }
 
 tasks.register<Test>("integrationTest") {
+    // Gradle 9 no longer points extra Test tasks at the test source set, so without this no tests run.
+    testClassesDirs =
+        sourceSets.test
+            .get()
+            .output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform {
         includeTags("integration")
     }

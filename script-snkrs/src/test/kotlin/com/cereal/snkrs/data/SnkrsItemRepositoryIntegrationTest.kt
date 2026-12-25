@@ -9,7 +9,7 @@ class SnkrsItemRepositoryIntegrationTest {
     @Tag("integration")
     @Test
     fun testGetItems() =
-        runBlocking {
+        runBlocking<Unit> {
             val repository =
                 SnkrsItemRepository(
                     SnkrsApiClient(null),
