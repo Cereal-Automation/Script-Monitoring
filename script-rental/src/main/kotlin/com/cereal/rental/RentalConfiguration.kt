@@ -17,28 +17,28 @@ interface RentalConfiguration : BaseConfiguration {
     @ScriptConfigurationItem(
         keyName = KEY_CITIES,
         name = "Cities",
-        description = "Comma-separated city names to monitor, e.g. amsterdam,rotterdam,utrecht",
+        description = "Comma-separated city names to monitor, e.g. Amsterdam, Den Haag, Utrecht",
         isScriptIdentifier = true,
     )
     fun cities(): String
 
     @ScriptConfigurationItem(
         keyName = KEY_MAX_PRICE,
-        name = "Max Price (EUR/month)",
+        name = "Maximum rent (EUR/month)",
         description = "Maximum monthly rent in EUR. Leave empty for no limit.",
     )
     fun maxPrice(): Int?
 
     @ScriptConfigurationItem(
         keyName = KEY_MIN_SIZE_M2,
-        name = "Min Size (m²)",
-        description = "Minimum apartment size in square metres. Leave empty for no limit.",
+        name = "Minimum size (m²)",
+        description = "Minimum size in square metres. Leave empty for no limit.",
     )
     fun minSizeM2(): Int?
 
     @ScriptConfigurationItem(
         keyName = KEY_MIN_ROOMS,
-        name = "Min Rooms",
+        name = "Minimum rooms",
         description = "Minimum number of rooms. Leave empty for no limit.",
     )
     fun minRooms(): Int?

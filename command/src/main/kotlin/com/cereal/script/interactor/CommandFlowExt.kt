@@ -54,7 +54,7 @@ fun <T> Flow<T>.withRetry(
                 }
 
             logRepository.warn(
-                "Retrying '$action' in ${delayTime.milliseconds} due to '${cause.message}'",
+                "Retrying '$action' in ${delayTime.milliseconds}" + cause.message?.let { " due to '$it'" }.orEmpty(),
             )
             delay(delayTime)
             true
@@ -77,7 +77,7 @@ fun Flow<ChainContext>.withLogging(
 ): Flow<ChainContext> =
     this
         .onStart {
-            logRepository.info("Starting $action.")
+            logRepository.info("Starting '$action'.")
         }.onEach {
             logRepository.info("Finished '$action'.")
         }.onCompletion { error ->

@@ -16,7 +16,7 @@ interface NikeConfiguration : BaseConfiguration {
     @ScriptConfigurationItem(
         keyName = KEY_MONITOR_PRICE,
         name = "Monitor price drops",
-        description = "If enabled, send a notification when the price of a product changes.",
+        description = "If enabled, send a notification when the price of a product drops.",
     )
     fun monitorPriceDrops(): Boolean
 
@@ -31,8 +31,8 @@ interface NikeConfiguration : BaseConfiguration {
         keyName = KEY_RANDOM_PROXY,
         name = "Proxies",
         description =
-            "The proxy to use when scraping the Nike website. If multiple proxies are available, they will" +
-                "be rotated after each run.",
+            "The proxy to use when scraping the Nike website. If multiple proxies are available, they will " +
+                "be rotated at each request.",
     )
     fun proxy(): RandomProxy
 

@@ -5,6 +5,7 @@ import com.cereal.command.monitor.models.Item
 import com.cereal.command.monitor.models.ItemProperty
 import com.cereal.script.repository.LogRepository
 import dev.kdriver.core.browser.Browser
+import kotlinx.coroutines.CancellationException
 import org.jsoup.Jsoup
 
 class ParariusItemRepository(
@@ -43,6 +44,8 @@ class ParariusItemRepository(
             }
             try {
                 fetchListing(listingUrl, city, browser)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logRepository.info("Pararius: failed to fetch listing '$listingUrl': ${e.message}")
                 null
@@ -100,7 +103,7 @@ class ParariusItemRepository(
     private fun buildCityUrl(city: String): String {
         val segments =
             buildList<String> {
-                add("https://www.pararius.com/apartments/$city")
+                add("https://www.pararius.com/apartments/${citySlug(city)}")
                 propertyType?.parariusSegment?.let { add(it) }
                 furnishing?.let { add(it.parariusSegment) }
             }

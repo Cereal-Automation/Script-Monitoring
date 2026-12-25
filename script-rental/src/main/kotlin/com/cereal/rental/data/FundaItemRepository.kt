@@ -5,6 +5,7 @@ import com.cereal.command.monitor.models.Item
 import com.cereal.command.monitor.models.ItemProperty
 import com.cereal.script.repository.LogRepository
 import dev.kdriver.core.browser.Browser
+import kotlinx.coroutines.CancellationException
 import org.jsoup.Jsoup
 
 class FundaItemRepository(
@@ -54,6 +55,8 @@ class FundaItemRepository(
             }
             try {
                 fetchListing(listingUrl, city, browser)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 logRepository.info("Funda: failed to fetch listing '$listingUrl': ${e.message}")
                 null
@@ -146,7 +149,7 @@ class FundaItemRepository(
     private fun buildCityUrl(city: String): String {
         val segments =
             buildList<String> {
-                add("https://www.funda.nl/huur/$city")
+                add("https://www.funda.nl/huur/${citySlug(city)}")
                 propertyType?.let { add(it.fundaSegment) }
                 furnishing?.let { add(it.fundaSegment) }
             }

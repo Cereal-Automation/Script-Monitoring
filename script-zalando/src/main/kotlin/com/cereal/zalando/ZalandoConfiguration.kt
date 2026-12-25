@@ -11,7 +11,7 @@ interface ZalandoConfiguration : BaseConfiguration {
     @ScriptConfigurationItem(
         keyName = KEY_WEBSITE,
         name = "Website",
-        description = "The website to monitor.",
+        description = "The country of the Zalando website to monitor.",
     )
     fun website(): ZalandoWebsite
 
@@ -25,14 +25,14 @@ interface ZalandoConfiguration : BaseConfiguration {
     @ScriptConfigurationItem(
         keyName = KEY_MONITOR_TYPE,
         name = "What to monitor",
-        description = "What do you want to monitor?",
+        description = "Which products to monitor within the category.",
     )
     fun monitorType(): ZalandoMonitorType
 
     @ScriptConfigurationItem(
         keyName = KEY_MONITOR_PRICE,
         name = "Monitor price drops",
-        description = "If enabled, send a notification when the price of a product changes.",
+        description = "If enabled, send a notification when the price of a product drops.",
     )
     fun monitorPriceDrops(): Boolean
 
@@ -47,8 +47,8 @@ interface ZalandoConfiguration : BaseConfiguration {
         keyName = KEY_RANDOM_PROXY,
         name = "Proxies",
         description =
-            "The proxy to use when scraping the Nike website. If multiple proxies are available, they will" +
-                "be rotated after each run.",
+            "The proxy to use when scraping the Zalando website. If multiple proxies are available, they will " +
+                "be rotated at each request.",
     )
     fun proxy(): RandomProxy
 

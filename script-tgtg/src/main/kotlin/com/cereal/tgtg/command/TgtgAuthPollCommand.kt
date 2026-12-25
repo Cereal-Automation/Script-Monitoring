@@ -22,18 +22,9 @@ class TgtgAuthPollCommand(
     private val userInteractionComponent: UserInteractionComponent,
 ) : Command {
     companion object {
-        const val AUTHENTICATION_INSTRUCTIONS: String = """
-
-AUTHENTICATION REQUIRED
-
-An authentication email has been sent to your TGTG account.
-
-IMPORTANT INSTRUCTIONS:
-1. Check your email inbox for a message from Too Good To Go
-2. Open the email and look for the authentication PIN/code
-3. Enter the PIN/code in the dialog
-
-"""
+        const val AUTHENTICATION_INSTRUCTIONS: String =
+            "Too Good To Go is sending a login code to the email address in your configuration. " +
+                "Enter the code in the dialog to continue."
     }
 
     override suspend fun shouldRun(context: ChainContext): RunDecision {
@@ -60,33 +51,33 @@ IMPORTANT INSTRUCTIONS:
         val pin =
             try {
                 userInteractionComponent.requestInput(
-                    "TGTG Authentication Code",
-                    "Please enter the code received in the authentication email:",
+                    "Too Good To Go login code",
+                    "Enter the code from the Too Good To Go email. If you don't see it, check your spam folder.",
                 )
             } catch (e: Exception) {
-                throw UnrecoverableException("Failed to request code: ${e.message}", e)
+                throw UnrecoverableException("Could not ask for the login code: ${e.message}", e)
             }
 
         // Authenticate with the PIN
         try {
             val isAuthenticated = tgtgAuthRepository.authByRequestPin(authState.pollingId, pin, configuration.email())
             if (isAuthenticated) {
-                logRepository.info("Authentication successful! You are now logged in to TGTG.")
+                logRepository.info("Logged in to Too Good To Go.")
                 context.store.removeIf { it is TgtgAuthState }
                 return
             } else {
                 // Let the user try again on the next iteration.
                 logRepository.info(
-                    "Authentication failed. Please check the code and try again.",
+                    "That code was not accepted. Check the code and try again.",
                 )
                 return
             }
         } catch (e: UnrecoverableException) {
             throw e
         } catch (e: Exception) {
-            throw UnrecoverableException("Failed to check authentication: ${e.message}", e)
+            throw UnrecoverableException("Could not log in with this code: ${e.message}", e)
         }
     }
 
-    override fun getDescription(): String = "Awaiting user confirmation for TGTG authentication"
+    override fun getDescription(): String = "Waiting for your Too Good To Go login code"
 }

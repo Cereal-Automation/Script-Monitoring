@@ -135,7 +135,7 @@ class TgtgApiClient(
         return if (session?.refreshToken != null) {
             refreshToken()
         } else {
-            logRepository.warn("No refresh token available. Please authenticate first.")
+            logRepository.debug("No refresh token available.")
             false
         }
     }
@@ -143,7 +143,7 @@ class TgtgApiClient(
     suspend fun listItems(request: ListItemsRequest): ListItemsResponse? {
         val session = getConfig().session
         if (session?.refreshToken == null) {
-            logRepository.warn("You are not logged in.")
+            logRepository.warn("You are not logged in to Too Good To Go. Restart the script to log in again.")
             return null
         }
         return httpExecutor.postWith403Retry(

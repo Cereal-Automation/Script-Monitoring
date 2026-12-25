@@ -62,6 +62,8 @@ abstract class BrowserBasedItemRepository(
                 logRepository.info("$name: scraping city ${index + 1}/${cities.size}: '$city'")
                 try {
                     items += fetchCity(city, browser)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     logRepository.info("$name: failed to fetch listings for city '$city': ${e.message}")
                 }
@@ -116,6 +118,9 @@ abstract class BrowserBasedItemRepository(
         const val PAGE_FETCH_TIMEOUT_MS: Long = 30_000
         const val READY_STATE_TIMEOUT_MS: Long = 10_000
         const val LISTING_PROGRESS_EVERY: Int = 10
+
+        /** City name as used in listing URLs, e.g. "den haag" becomes "den-haag". */
+        fun citySlug(city: String): String = city.trim().lowercase().replace(Regex("\\s+"), "-")
 
         fun parsePrice(raw: String): BigDecimal? {
             if (raw.isBlank()) return null

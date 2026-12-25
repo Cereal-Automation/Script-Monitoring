@@ -7,7 +7,7 @@ interface RssConfiguration : BaseConfiguration {
     @ScriptConfigurationItem(
         keyName = KEY_RSS_URL,
         name = "RSS Feed URL",
-        description = "The URL of the RSS feed to monitor.",
+        description = "The URL of the RSS feed to monitor, e.g. https://example.com/feed.xml",
         isScriptIdentifier = true,
     )
     fun rssUrl(): String
@@ -22,21 +22,23 @@ interface RssConfiguration : BaseConfiguration {
     @ScriptConfigurationItem(
         keyName = KEY_FILTER_KEYWORDS,
         name = "Keywords",
-        description = "Comma-separated list of keywords to search for in title or description.",
+        description =
+            "Only notify for items with one of these words in the title or description, comma-separated. " +
+                "Items that match any of the keyword, author or category filters are included. Leave empty for no filter.",
     )
     fun filterKeywords(): String?
 
     @ScriptConfigurationItem(
         keyName = KEY_FILTER_AUTHORS,
         name = "Authors",
-        description = "Comma-separated list of author names to match (case-insensitive).",
+        description = "Only notify for items by one of these authors, comma-separated. Leave empty for no filter.",
     )
     fun filterAuthors(): String?
 
     @ScriptConfigurationItem(
         keyName = KEY_FILTER_CATEGORIES,
         name = "Categories",
-        description = "Comma-separated list of categories to match.",
+        description = "Only notify for items in one of these categories, comma-separated. Leave empty for no filter.",
     )
     fun filterCategories(): String?
 

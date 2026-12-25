@@ -59,7 +59,7 @@ class CommandExecutionScript(
     ): ExecutionResult {
         // Prevent execution when user is not licensed.
         if (!isLicensed) {
-            return ExecutionResult.Error("Unlicensed")
+            return ExecutionResult.Error("You don't have a valid license for this script.")
         }
 
         val start = Clock.System.now()

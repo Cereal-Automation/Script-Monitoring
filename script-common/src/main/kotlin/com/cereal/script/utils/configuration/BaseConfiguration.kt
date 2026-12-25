@@ -6,10 +6,8 @@ import com.cereal.sdk.ScriptConfigurationItem
 interface BaseConfiguration : ScriptConfiguration {
     @ScriptConfigurationItem(
         keyName = KEY_MONITOR_INTERVAL,
-        name = "Interval",
-        description =
-            "The duration, in seconds, the script waits before rechecking for updates. Minimum value is 15" +
-                "seconds.",
+        name = "Interval (seconds)",
+        description = "How long the script waits between checks, in seconds. Minimum value is 15 seconds.",
         stateModifier = MonitorIntervalStateModifier::class,
     )
     fun monitorInterval(): Int? = 30

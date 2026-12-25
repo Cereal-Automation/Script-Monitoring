@@ -13,6 +13,7 @@ import com.cereal.command.monitor.strategy.NewItemAvailableMonitorStrategy
 import com.cereal.command.monitor.strategy.StockAvailableMonitorStrategy
 import com.cereal.script.commands.ChainContext
 import com.cereal.script.commands.RunDecision
+import com.cereal.script.interactor.UnrecoverableException
 import com.cereal.script.repository.LogRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -24,7 +25,9 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.math.BigDecimal
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -117,6 +120,30 @@ class TestMonitorCommand {
             val monitorStatus = context.get<MonitorStatus>()
             assertNotNull(monitorStatus?.monitorItems)
             assert(monitorStatus?.monitorItems?.size == 1)
+        }
+
+    @Test
+    fun `execute fails with a clear message when nothing is monitored`() =
+        runTest {
+            val command = MonitorCommand(listOf(itemRepository), notificationRepository, logRepository, 1.seconds, strategies = emptyList())
+
+            val error = assertFailsWith<UnrecoverableException> { command.execute(ChainContext()) }
+
+            assertTrue(error.message!!.startsWith("Nothing to monitor."))
+        }
+
+    @Test
+    fun `only the first check explains that notifications follow later`() =
+        runTest {
+            coEvery { itemRepository.getItems(null) } returns Page(null, emptyList())
+            val command = MonitorCommand(listOf(itemRepository), notificationRepository, logRepository, 1.seconds, listOf(mockStrategy))
+            val context = ChainContext()
+
+            command.execute(context)
+            command.execute(context)
+
+            coVerify(exactly = 1) { logRepository.info("First check done. You'll be notified about changes from now on.") }
+            coVerify(exactly = 1) { logRepository.info("No notifications sent.") }
         }
 
     @Test

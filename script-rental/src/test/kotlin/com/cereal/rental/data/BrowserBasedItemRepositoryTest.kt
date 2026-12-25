@@ -5,8 +5,11 @@ import com.cereal.script.exception.ChromeNotInstalledException
 import com.cereal.script.fixtures.FakeLogRepository
 import dev.kdriver.core.browser.Browser
 import dev.kdriver.core.exceptions.NoBrowserExecutablePathException
+import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -47,4 +50,33 @@ class BrowserBasedItemRepositoryTest {
                 repository.getItems(null)
             }
         }
+
+    @Test
+    fun `cancelling while a city is fetched stops the run`() =
+        runTest {
+            val fetched = mutableListOf<String>()
+            val repository =
+                object : BrowserBasedItemRepository(listOf("amsterdam", "utrecht"), FakeLogRepository()) {
+                    override val name = "Test"
+
+                    override suspend fun startBrowser(scope: CoroutineScope): Browser = mockk(relaxed = true)
+
+                    override suspend fun fetchCity(
+                        city: String,
+                        browser: Browser,
+                    ): List<Item> {
+                        fetched += city
+                        throw CancellationException("stopped")
+                    }
+                }
+
+            assertTrue(runCatching { repository.getItems(null) }.exceptionOrNull() is CancellationException)
+            assertEquals(listOf("amsterdam"), fetched)
+        }
+
+    @Test
+    fun `citySlug turns a typed city name into its listing url segment`() {
+        assertEquals("den-haag", BrowserBasedItemRepository.citySlug(" Den  Haag "))
+        assertEquals("amsterdam", BrowserBasedItemRepository.citySlug("amsterdam"))
+    }
 }
