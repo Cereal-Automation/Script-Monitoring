@@ -4,79 +4,51 @@ import com.cereal.command.monitor.models.Currency
 import com.cereal.command.monitor.models.Item
 import com.cereal.command.monitor.models.ItemProperty
 import com.cereal.script.repository.LogRepository
-import dev.kdriver.core.browser.Browser
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 
 class ParariusItemRepository(
     cities: List<String>,
     private val furnishing: Furnishing? = null,
     private val propertyType: PropertyType? = null,
     logRepository: LogRepository,
-) : BrowserBasedItemRepository(cities, logRepository) {
+    onBlocked: suspend (siteName: String) -> Unit = {},
+) : BrowserBasedItemRepository(cities, logRepository, onBlocked) {
     override val name: String = "Pararius"
 
-    override suspend fun fetchCity(
-        city: String,
-        browser: Browser,
-    ): List<Item> {
-        val url = buildCityUrl(city)
-        val html = fetchWithBrowser(url, browser)
-        val document = Jsoup.parse(html, url)
+    override fun parseListingUrls(searchPage: Document): List<String> =
+        searchPage
+            .select("section.listing-search-item a.listing-search-item__link--title")
+            .map { it.attr("abs:href") }
+            .filter { it.isNotBlank() }
+            .distinct()
 
-        val links =
-            document
-                .select("section.listing-search-item a.listing-search-item__link--title")
-                .map { it.attr("abs:href") }
-                .filter { it.isNotBlank() }
-                .distinct()
-
-        if (links.isEmpty()) {
-            logRepository.info("Pararius: no listings found for city '$city' at $url")
-            return emptyList()
-        }
-
-        logRepository.info("Pararius: fetching ${links.size} listing(s) for city '$city'")
-
-        return links.mapIndexedNotNull { index, listingUrl ->
-            if (index > 0 && index % LISTING_PROGRESS_EVERY == 0) {
-                logRepository.info("Pararius: processed $index/${links.size} listings for '$city'")
-            }
-            try {
-                fetchListing(listingUrl, city, browser)
-            } catch (e: Exception) {
-                logRepository.info("Pararius: failed to fetch listing '$listingUrl': ${e.message}")
-                null
-            }
-        }
-    }
-
-    private suspend fun fetchListing(
+    override fun parseListing(
+        html: String,
         url: String,
         city: String,
-        browser: Browser,
-    ): Item? {
-        val html = fetchWithBrowser(url, browser)
-        val doc = Jsoup.parse(html, url)
+    ): Item {
+        val page = Jsoup.parse(html, url)
 
-        val rawTitle = doc.selectFirst("h1.listing-detail-summary__title")?.text()?.trim() ?: ""
+        val rawTitle = page.selectFirst("h1.listing-detail-summary__title")?.text()?.trim() ?: ""
         val title = rawTitle.removePrefix("For rent:").trim()
-        val address = doc.selectFirst("div.listing-detail-summary__location")?.text()?.trim() ?: ""
-        val rawPrice = doc.selectFirst("span.listing-detail-summary__price-main")?.text()?.trim() ?: ""
-        val rawSize = doc.selectFirst("li.illustrated-features__item--surface-area")?.text()?.trim() ?: ""
-        val rawRooms = doc.selectFirst("li.illustrated-features__item--number-of-rooms")?.text()?.trim() ?: ""
-        val available = doc.selectFirst("dd.listing-features__description--acceptance")?.text()?.trim() ?: ""
+        val address = page.selectFirst("div.listing-detail-summary__location")?.text()?.trim() ?: ""
+        val rawPrice = page.selectFirst("span.listing-detail-summary__price-main")?.text()?.trim() ?: ""
+        val rawSize = page.selectFirst("li.illustrated-features__item--surface-area")?.text()?.trim() ?: ""
+        val rawRooms = page.selectFirst("li.illustrated-features__item--number-of-rooms")?.text()?.trim() ?: ""
+        val available = page.selectFirst("dd.listing-features__description--acceptance")?.text()?.trim() ?: ""
         val energyLabel =
-            doc
+            page
                 .select("dd[class*=listing-features__description--energy-label]")
                 .firstOrNull()
                 ?.text()
                 ?.trim() ?: ""
-        val offeredSince = doc.selectFirst("dd.listing-features__description--offered_since")?.text()?.trim() ?: ""
+        val offeredSince = page.selectFirst("dd.listing-features__description--offered_since")?.text()?.trim() ?: ""
 
         val price = parsePrice(rawPrice)
         val sizeM2 = parseSizeM2(rawSize)
         val rooms = parseRooms(rawRooms)
-        val imageUrl = doc.selectFirst("meta[property=og:image]")?.attr("content")?.trim()
+        val imageUrl = page.selectFirst("meta[property=og:image]")?.attr("content")?.trim()
 
         return Item(
             id = url,
@@ -97,7 +69,7 @@ class ParariusItemRepository(
         )
     }
 
-    private fun buildCityUrl(city: String): String {
+    override fun buildCityUrl(city: String): String {
         val segments =
             buildList<String> {
                 add("https://www.pararius.com/apartments/$city")

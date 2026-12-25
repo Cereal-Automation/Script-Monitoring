@@ -7,6 +7,7 @@ import dev.kdriver.core.browser.Browser
 import dev.kdriver.core.exceptions.NoBrowserExecutablePathException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.runTest
+import org.jsoup.nodes.Document
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -22,10 +23,15 @@ class BrowserBasedItemRepositoryTest {
 
         override suspend fun startBrowser(scope: CoroutineScope): Browser = throw startupError
 
-        override suspend fun fetchCity(
+        override fun buildCityUrl(city: String): String = error("Should not be reached when browser startup fails")
+
+        override fun parseListingUrls(searchPage: Document): List<String> = error("Should not be reached")
+
+        override fun parseListing(
+            html: String,
+            url: String,
             city: String,
-            browser: Browser,
-        ): List<Item> = error("Should not be reached when browser startup fails")
+        ): Item = error("Should not be reached")
     }
 
     @Test
