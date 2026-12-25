@@ -7,6 +7,8 @@ import com.cereal.sdk.component.preference.PreferenceComponent
 import com.cereal.sdk.models.proxy.Proxy
 import com.cereal.tgtg.data.TgtgConfig
 import com.cereal.tgtg.data.TgtgSession
+import com.cereal.tgtg.data.apiclients.exception.TgtgSessionExpiredException
+import com.cereal.tgtg.data.apiclients.exception.TgtgUnauthorizedException
 import com.cereal.tgtg.data.apiclients.models.AuthByEmailRequest
 import com.cereal.tgtg.data.apiclients.models.AuthByEmailResponse
 import com.cereal.tgtg.data.apiclients.models.AuthByRequestPinRequest
@@ -31,8 +33,8 @@ class TgtgApiClient(
     private val playStoreApiClient: PlayStoreApiClient,
     private val httpProxy: Proxy? = null,
     private val timeout: Duration = 30.seconds,
+    private val baseUrl: String = "https://api.toogoodtogo.com/api/",
 ) {
-    private val baseUrl = "https://api.toogoodtogo.com/api/"
     private val json = defaultJson()
 
     private val configStore by lazy { TgtgConfigStore(preferenceComponent, json, logRepository) }
@@ -146,13 +148,25 @@ class TgtgApiClient(
             logRepository.warn("You are not logged in.")
             return null
         }
-        return httpExecutor.postWith403Retry(
+        return try {
+            postListItems(request)
+        } catch (e: TgtgUnauthorizedException) {
+            logRepository.info("TGTG access token expired. Refreshing it...")
+            if (!refreshToken()) {
+                throw TgtgSessionExpiredException("Your Too Good To Go session has expired. Please log in again.", e)
+            }
+            // TGTG sometimes rejects a new token for a short while. A second 401 is thrown so the command is retried later.
+            postListItems(request)
+        }
+    }
+
+    private suspend fun postListItems(request: ListItemsRequest): ListItemsResponse? =
+        httpExecutor.postWith403Retry(
             path = "item/v8/",
-            authHeader = "Bearer ${session.accessToken}",
+            authHeader = "Bearer ${getConfig().session?.accessToken}",
             bodyBuilder = { json.encodeToString(ListItemsRequest.serializer(), request) },
             decode = { body -> json.decodeFromString(ListItemsResponse.serializer(), body) },
         )
-    }
 
     private suspend fun refreshToken(): Boolean {
         val refreshToken = getConfig().session?.refreshToken ?: return false

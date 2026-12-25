@@ -1,14 +1,18 @@
 package com.cereal.tgtg.data.apiclients
 
 import com.cereal.script.repository.LogRepository
+import com.cereal.tgtg.data.apiclients.exception.TgtgUnauthorizedException
 import io.ktor.client.HttpClient
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 
 /**
  * Executes POST requests to the TGTG API with support for a 403 -> DataDome cookie acquisition retry.
+ * Throws [TgtgUnauthorizedException] when a request with an auth header is answered with a 401.
  */
 internal class HttpExecutor(
     private val baseUrl: String,
@@ -38,9 +42,21 @@ internal class HttpExecutor(
                         authHeader?.let { headers[HttpHeaders.Authorization] = it }
                         setBody(bodyBuilder())
                     }
+                checkAuthorized(path, authHeader, retryResponse)
                 return decode(retryResponse.bodyAsText())
             }
         }
+        checkAuthorized(path, authHeader, response)
         return decode(response.bodyAsText())
+    }
+
+    private fun checkAuthorized(
+        path: String,
+        authHeader: String?,
+        response: HttpResponse,
+    ) {
+        if (authHeader != null && response.status == HttpStatusCode.Unauthorized) {
+            throw TgtgUnauthorizedException("Too Good To Go rejected the access token for $path")
+        }
     }
 }
