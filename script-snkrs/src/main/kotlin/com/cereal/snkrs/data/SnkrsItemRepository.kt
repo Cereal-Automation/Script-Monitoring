@@ -5,6 +5,10 @@ import com.cereal.command.monitor.repository.ItemRepository
 
 private const val PAGE_COUNT = 50
 
+// The feed is sorted newest first and holds 50 (BE) to 133 (US) pages, nearly all of them old, sold out products.
+// The first pages contain most of what is available. The API also answers HTTP 400 for anchors above 1000.
+private const val MAX_PAGES = 5
+
 class SnkrsItemRepository(
     private val snkrsApiClient: SnkrsApiClient,
     private val locale: Locale,
@@ -16,13 +20,9 @@ class SnkrsItemRepository(
 
         val result = snkrsApiClient.getProducts(locale, anchor, PAGE_COUNT)
 
-        val newAnchor =
-            if (result.size == PAGE_COUNT) {
-                (anchor + PAGE_COUNT).toString()
-            } else {
-                null
-            }
+        val nextAnchor = anchor + PAGE_COUNT
+        val hasNextPage = result.threadCount >= PAGE_COUNT && nextAnchor < MAX_PAGES * PAGE_COUNT
 
-        return Page(newAnchor, result)
+        return Page(if (hasNextPage) nextAnchor.toString() else null, result.items)
     }
 }
