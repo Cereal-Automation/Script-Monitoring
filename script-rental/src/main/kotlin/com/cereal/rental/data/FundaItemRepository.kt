@@ -4,26 +4,20 @@ import com.cereal.command.monitor.models.Currency
 import com.cereal.command.monitor.models.Item
 import com.cereal.command.monitor.models.ItemProperty
 import com.cereal.script.repository.LogRepository
-import dev.kdriver.core.browser.Browser
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 
 class FundaItemRepository(
     cities: List<String>,
     private val furnishing: Furnishing? = null,
     private val propertyType: PropertyType? = null,
     logRepository: LogRepository,
-) : BrowserBasedItemRepository(cities, logRepository) {
+    onBlocked: suspend (siteName: String) -> Unit = {},
+) : BrowserBasedItemRepository(cities, logRepository, onBlocked) {
     override val name: String = "Funda"
 
-    override suspend fun fetchCity(
-        city: String,
-        browser: Browser,
-    ): List<Item> {
-        val url = buildCityUrl(city)
-        val html = fetchWithBrowser(url, browser)
-        val document = Jsoup.parse(html, url)
-
-        val jsonLd = document.selectFirst("script[data-hid=result-list-metadata]")?.data()
+    override fun parseListingUrls(searchPage: Document): List<String> {
+        val jsonLd = searchPage.selectFirst("script[data-hid=result-list-metadata]")?.data()
         val jsonLinks =
             if (jsonLd != null) {
                 Regex(""""url":"([^"]+)"""").findAll(jsonLd).map { it.groupValues[1] }.toList()
@@ -32,51 +26,25 @@ class FundaItemRepository(
             }
 
         val domLinks =
-            document
+            searchPage
                 .select("a[data-object-url-tracking]")
                 .map { it.attr("abs:href") }
 
-        val links =
-            (jsonLinks + domLinks)
-                .filter { it.isNotBlank() && it.contains("/detail/") }
-                .distinct()
-
-        if (links.isEmpty()) {
-            logRepository.info("Funda: no listings found for city '$city' at $url")
-            return emptyList()
-        }
-
-        logRepository.info("Funda: fetching ${links.size} listing(s) for city '$city'")
-
-        return links.mapIndexedNotNull { index, listingUrl ->
-            if (index > 0 && index % LISTING_PROGRESS_EVERY == 0) {
-                logRepository.info("Funda: processed $index/${links.size} listings for '$city'")
-            }
-            try {
-                fetchListing(listingUrl, city, browser)
-            } catch (e: Exception) {
-                logRepository.info("Funda: failed to fetch listing '$listingUrl': ${e.message}")
-                null
-            }
-        }
+        return (jsonLinks + domLinks)
+            .filter { it.isNotBlank() && it.contains("/detail/") }
+            .distinct()
     }
 
-    private suspend fun fetchListing(
+    override fun parseListing(
+        html: String,
         url: String,
         city: String,
-        browser: Browser,
-    ): Item? {
-        val html = fetchWithBrowser(url, browser)
-        val doc = Jsoup.parse(html, url)
+    ): Item {
+        val page = Jsoup.parse(html, url)
 
         val title =
-            doc.selectFirst("h1.object-header__title")?.text()?.trim()
-                ?: doc.title().substringBefore(" - ").trim()
-
-        if (title.contains("Je bent bijna op de pagina die je zoekt", ignoreCase = true)) {
-            logRepository.info("Funda: Bot protection blocked listing '$url'")
-            return null
-        }
+            page.selectFirst("h1.object-header__title")?.text()?.trim()
+                ?: page.title().substringBefore(" - ").trim()
 
         // Funda migrated to Nuxt 3 with randomized tailwind classes.
         // Old CSS selectors like 'object-header__subtitle' no longer exist in the DOM.
@@ -122,7 +90,7 @@ class FundaItemRepository(
         val price = parsePrice(rawPrice)
         val sizeM2 = parseSizeM2(rawSize)
         val rooms = parseRooms(rawRooms)
-        val imageUrl = doc.selectFirst("meta[property=og:image]")?.attr("content")?.trim()
+        val imageUrl = page.selectFirst("meta[property=og:image]")?.attr("content")?.trim()
 
         return Item(
             id = url,
@@ -143,7 +111,7 @@ class FundaItemRepository(
         )
     }
 
-    private fun buildCityUrl(city: String): String {
+    override fun buildCityUrl(city: String): String {
         val segments =
             buildList<String> {
                 add("https://www.funda.nl/huur/$city")
