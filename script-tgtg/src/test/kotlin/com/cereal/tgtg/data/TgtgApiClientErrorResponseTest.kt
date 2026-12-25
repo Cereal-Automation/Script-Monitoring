@@ -2,27 +2,33 @@ package com.cereal.tgtg.data
 
 import com.cereal.script.exception.InvalidChainContextException
 import com.cereal.sdk.component.preference.PreferenceComponent
+import com.cereal.tgtg.data.apiclients.DataDomeCookieManager
 import com.cereal.tgtg.data.apiclients.TgtgApiClient
 import com.cereal.tgtg.data.apiclients.exception.TgtgSessionExpiredException
 import com.cereal.tgtg.data.apiclients.exception.TgtgUnauthorizedException
 import com.cereal.tgtg.data.apiclients.models.ListItemsRequest
 import com.sun.net.httpserver.HttpServer
+import io.ktor.client.plugins.cookies.AcceptAllCookiesStorage
 import io.mockk.coEvery
 import io.mockk.mockk
+import io.mockk.mockkConstructor
+import io.mockk.unmockkConstructor
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
-class TgtgApiClientExpiredTokenTest {
+class TgtgApiClientErrorResponseTest {
     private val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
     private val requests = CopyOnWriteArrayList<String>()
     private var storedConfig = """{"session":{"accessToken":"old","refreshToken":"refresh"}}"""
@@ -93,6 +99,36 @@ class TgtgApiClientExpiredTokenTest {
         assertThrows<TgtgUnauthorizedException> { runBlocking { client.listItems(listItemsRequest) } }
 
         assertEquals(listOf("$ITEMS old", REFRESH, "$ITEMS new"), requests.toList())
+    }
+
+    @Test
+    fun `fails without refreshing on other error statuses`() {
+        listOf(429, 503).forEach { status ->
+            requests.clear()
+            respond = { _, _ -> status to "{}" }
+
+            val exception = assertThrows<IOException> { runBlocking { client.listItems(listItemsRequest) } }
+
+            assertContains(exception.message.orEmpty(), "HTTP $status")
+            assertEquals(listOf("$ITEMS old"), requests.toList())
+        }
+    }
+
+    @Test
+    fun `fails when a 403 persists after fetching a DataDome cookie`() {
+        mockkConstructor(DataDomeCookieManager::class)
+        try {
+            coEvery { anyConstructed<DataDomeCookieManager>().fetch(any()) } returns "datadome=new"
+            coEvery { anyConstructed<DataDomeCookieManager>().createCookieStorage(any()) } returns AcceptAllCookiesStorage()
+            respond = { _, _ -> 403 to "{}" }
+
+            val exception = assertThrows<IOException> { runBlocking { client.listItems(listItemsRequest) } }
+
+            assertContains(exception.message.orEmpty(), "HTTP 403")
+            assertEquals(listOf("$ITEMS old", "$ITEMS old"), requests.toList())
+        } finally {
+            unmockkConstructor(DataDomeCookieManager::class)
+        }
     }
 
     @Test

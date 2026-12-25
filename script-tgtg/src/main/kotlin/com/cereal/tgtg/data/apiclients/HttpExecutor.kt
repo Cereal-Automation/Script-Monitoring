@@ -9,10 +9,12 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.isSuccess
+import java.io.IOException
 
 /**
  * Executes POST requests to the TGTG API with support for a 403 -> DataDome cookie acquisition retry.
- * Throws [TgtgUnauthorizedException] when a request with an auth header is answered with a 401.
+ * When a request with an auth header fails, throws [TgtgUnauthorizedException] for a 401 and [IOException] for other statuses.
  */
 internal class HttpExecutor(
     private val baseUrl: String,
@@ -42,21 +44,24 @@ internal class HttpExecutor(
                         authHeader?.let { headers[HttpHeaders.Authorization] = it }
                         setBody(bodyBuilder())
                     }
-                checkAuthorized(path, authHeader, retryResponse)
+                checkStatus(path, authHeader, retryResponse)
                 return decode(retryResponse.bodyAsText())
             }
         }
-        checkAuthorized(path, authHeader, response)
+        checkStatus(path, authHeader, response)
         return decode(response.bodyAsText())
     }
 
-    private fun checkAuthorized(
+    private fun checkStatus(
         path: String,
         authHeader: String?,
         response: HttpResponse,
     ) {
-        if (authHeader != null && response.status == HttpStatusCode.Unauthorized) {
+        // Requests without an auth header (login, PIN, refresh) report failure through missing tokens in the body.
+        if (authHeader == null || response.status.isSuccess()) return
+        if (response.status == HttpStatusCode.Unauthorized) {
             throw TgtgUnauthorizedException("Too Good To Go rejected the access token for $path")
         }
+        throw IOException("Too Good To Go returned HTTP ${response.status.value} for $path")
     }
 }
