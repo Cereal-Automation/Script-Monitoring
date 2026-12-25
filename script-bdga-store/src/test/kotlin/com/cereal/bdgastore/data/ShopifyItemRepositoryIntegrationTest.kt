@@ -10,7 +10,7 @@ class ShopifyItemRepositoryIntegrationTest {
     @Tag("integration")
     @Test
     fun testGetItems() =
-        runBlocking {
+        runBlocking<Unit> {
             val repository =
                 ShopifyItemRepository(
                     FakeLogRepository(),
