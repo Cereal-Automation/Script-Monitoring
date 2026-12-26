@@ -65,7 +65,7 @@ class ScriptNotificationRepository(
                         color = discordColor
                         footer {
                             text = FOOTER_TEXT
-                            iconUrl = "https://i.imgur.com/bJGntxN.png"
+                            iconUrl = "https://cereal-automation.com/assets/logo.png"
                         }
                         timestamp =
                             currentTime.toString() // This gives YYYY-MM-DDTHH:MM:SS.MSSZ which is required by Discord.
