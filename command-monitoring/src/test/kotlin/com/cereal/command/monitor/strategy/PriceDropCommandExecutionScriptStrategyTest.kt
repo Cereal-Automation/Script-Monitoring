@@ -6,6 +6,7 @@ import com.cereal.command.monitor.models.ItemProperty
 import kotlinx.coroutines.runBlocking
 import java.math.BigDecimal
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 class PriceDropCommandExecutionScriptStrategyTest {
@@ -39,8 +40,8 @@ class PriceDropCommandExecutionScriptStrategyTest {
             val item2 = Item("1", "url", "item", properties = listOf(previousPrice))
 
             // after price decrease shouldNotify should return true
-            assertIs<MonitorStrategy.NotifyResult.Notify>(subject.shouldNotify(item1, item2))
-            Unit
+            val result = assertIs<MonitorStrategy.NotifyResult.Notify>(subject.shouldNotify(item1, item2))
+            assertEquals("Price for item dropped from $previousPrice to $initialPrice.", result.message)
         }
 
     @Test

@@ -14,7 +14,7 @@ class TgtgItemRepositoryIntegrationTest {
     @Tag("integration")
     @Test
     fun testGetItems() =
-        runBlocking {
+        runBlocking<Unit> {
             val repository =
                 TgtgItemRepository(
                     FakeLogRepository(),

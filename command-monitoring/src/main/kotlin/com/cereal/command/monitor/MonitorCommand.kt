@@ -10,6 +10,7 @@ import com.cereal.command.monitor.strategy.MonitorStrategy
 import com.cereal.script.commands.ChainContext
 import com.cereal.script.commands.Command
 import com.cereal.script.commands.RunDecision
+import com.cereal.script.interactor.UnrecoverableException
 import com.cereal.script.repository.LogRepository
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -32,6 +33,10 @@ class MonitorCommand(
     }
 
     override suspend fun execute(context: ChainContext) {
+        if (strategies.isEmpty()) {
+            throw UnrecoverableException("Nothing to monitor. Enable at least one \"Monitor\" option in the configuration.")
+        }
+
         val monitorStatus = context.getOrCreate<MonitorStatus> { MonitorStatus() }
 
         val allItems =
@@ -53,7 +58,10 @@ class MonitorCommand(
         )
 
         if (totalNotifications == 0) {
-            logRepository.info("No notifications sent.")
+            val isFirstCheck = monitorStatus.monitorItems == null
+            logRepository.info(
+                if (isFirstCheck) "First check done. You'll be notified about changes from now on." else "No notifications sent.",
+            )
         }
 
         return context.put(

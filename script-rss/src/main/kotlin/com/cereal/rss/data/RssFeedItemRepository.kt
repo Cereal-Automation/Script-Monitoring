@@ -7,6 +7,7 @@ import com.cereal.command.monitor.repository.ItemRepository
 import com.cereal.sdk.component.logger.LoggerComponent
 import com.prof18.rssparser.RssParser
 import com.prof18.rssparser.model.RssItem
+import org.jsoup.Jsoup
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.time.ExperimentalTime
@@ -53,7 +54,14 @@ class RssFeedItemRepository(
                             }
                         }
 
-                    Item(id, url, name, description = rssItem.description, imageUrl = rssItem.image, properties = values)
+                    Item(
+                        id,
+                        url,
+                        name,
+                        description = rssItem.description?.let { Jsoup.parse(it).text() },
+                        imageUrl = rssItem.image,
+                        properties = values,
+                    )
                 } else {
                     logger.warn("Skipping RSS feed item because empty values were found: [id=$id, url=$url, name=$name]")
                     null

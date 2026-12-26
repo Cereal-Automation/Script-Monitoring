@@ -10,7 +10,7 @@ object MonitorIntervalStateModifier : StateModifier {
         val value = scriptConfig.valueForKey(BaseConfiguration.KEY_MONITOR_INTERVAL)
 
         return if (value is ScriptConfigValue.IntScriptConfigValue && value.value < 15) {
-            "Interval must be at least 15 second."
+            "Interval must be at least 15 seconds."
         } else {
             null
         }

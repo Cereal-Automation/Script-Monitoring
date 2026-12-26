@@ -20,6 +20,14 @@ import java.math.BigDecimal
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+/**
+ * @property threadCount number of threads in the raw response, before products are filtered. Paging must use this.
+ */
+data class SnkrsProducts(
+    val threadCount: Int,
+    val items: List<Item>,
+)
+
 class SnkrsApiClient(
     private val randomProxy: RandomProxy? = null,
     private val timeout: Duration = 20.seconds,
@@ -51,22 +59,22 @@ class SnkrsApiClient(
         locale: Locale,
         anchor: Int,
         count: Int,
-    ): List<Item> {
-        val response =
-            defaultHttpClient(timeout, randomProxy?.invoke(), defaultHeaders = defaultHeaders)
-                .get(url) {
-                    parameter("anchor", anchor)
-                    parameter("count", count)
-                    parameter("filter", "marketplace(${locale.country})")
-                    parameter("filter", "language(${locale.languageCode})")
-                    parameter("filter", "channelId(010794e5-35fe-4e32-aaff-cd2c74f89d61)")
-                    parameter("filter", "exclusiveAccess(true,false)")
-                }
-
+    ): SnkrsProducts {
         // Use this method of reading json instead of `response.body<SnkrsResponse>()` because when proguard is applied
         // that will raise a runtime error saying that the serializer couldn't be loaded. Most likely because proguard
         // strips the reified information.
-        val bodyText = response.bodyAsText()
+        val bodyText =
+            defaultHttpClient(timeout, randomProxy?.invoke(), defaultHeaders = defaultHeaders).use { client ->
+                client
+                    .get(url) {
+                        parameter("anchor", anchor)
+                        parameter("count", count)
+                        parameter("filter", "marketplace(${locale.country})")
+                        parameter("filter", "language(${locale.languageCode})")
+                        parameter("filter", "channelId(010794e5-35fe-4e32-aaff-cd2c74f89d61)")
+                        parameter("filter", "exclusiveAccess(true,false)")
+                    }.bodyAsText()
+            }
         val snkrsResponse = json.decodeFromString(SnkrsResponse.serializer(), bodyText)
 
         val allProducts = mutableListOf<Item>()
@@ -84,7 +92,7 @@ class SnkrsApiClient(
                 }
         }
 
-        return allProducts
+        return SnkrsProducts(snkrsResponse.objects.size, allProducts)
     }
 
     private fun createItem(

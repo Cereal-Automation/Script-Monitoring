@@ -8,7 +8,7 @@ interface TgtgConfiguration : BaseConfiguration {
     @ScriptConfigurationItem(
         keyName = KEY_EMAIL,
         name = "Email",
-        description = "Your TGTG account email address for authentication.",
+        description = "The email address of your Too Good To Go account. Login codes are sent to this address.",
         isScriptIdentifier = true,
         stateModifier = EmailStateModifier::class,
     )
@@ -56,7 +56,7 @@ interface TgtgConfiguration : BaseConfiguration {
         name = "Proxies",
         description =
             "The proxy to use when accessing the TGTG API. If multiple proxies are available, " +
-                "they will be rotated after each run.",
+                "one is picked when the script starts.",
     )
     fun proxy(): RandomProxy?
 
@@ -72,8 +72,7 @@ interface TgtgConfiguration : BaseConfiguration {
         keyName = KEY_NOTIFY_ON_PRICE_CHANGE,
         name = "Notify on Price Change",
         description =
-            "If enabled, sends a notification whenever the price of an available bag changes (Dynamic Price). " +
-                "Only fires when the item is in stock.",
+            "If enabled, sends a notification when the price of an available bag goes up or down.",
     )
     fun notifyOnPriceChange(): Boolean = false
 

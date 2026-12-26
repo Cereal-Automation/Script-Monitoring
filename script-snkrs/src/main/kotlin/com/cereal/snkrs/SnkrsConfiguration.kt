@@ -9,22 +9,22 @@ interface SnkrsConfiguration : BaseConfiguration {
     @ScriptConfigurationItem(
         keyName = KEY_LOCATION,
         name = "Location",
-        description = "The SNKRS location to monitor.",
+        description = "The country and language of the SNKRS store to monitor.",
     )
     fun locale(): Locale
 
     @ScriptConfigurationItem(
         keyName = KEY_MONITOR_PRICE,
         name = "Monitor price drops",
-        description = "If enabled, send a notification when the price of a product changes.",
+        description = "If enabled, send a notification when the price of a product drops.",
     )
     fun monitorPriceDrops(): Boolean
 
     @ScriptConfigurationItem(
         keyName = KEY_MONITOR_IN_STOCK,
-        name = "Monitor stock changes",
+        name = "Monitor restocks",
         description =
-            "If enabled, a notification will be sent whenever a product (or one of its sizes) gets in stock.",
+            "If enabled, send a notification when a product, or one of its sizes, comes back in stock.",
     )
     fun monitorStockChanges(): Boolean
 
@@ -32,8 +32,8 @@ interface SnkrsConfiguration : BaseConfiguration {
         keyName = KEY_RANDOM_PROXY,
         name = "Proxies",
         description =
-            "The proxy to use when reading the SNKRS api. If multiple proxies are available, they will" +
-                "be rotated after each run.",
+            "The proxy to use when accessing the SNKRS API. If multiple proxies are available, they will " +
+                "be rotated at each request.",
     )
     fun proxy(): RandomProxy?
 
